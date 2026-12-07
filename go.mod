@@ -1,4 +1,4 @@
-module github.com/xmidt-org/talaria
+module github.com/rdkcentral/talaria
 
 go 1.27.3
 
