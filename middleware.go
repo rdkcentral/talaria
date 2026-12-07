@@ -9,8 +9,8 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/justinas/alice"
+	"github.com/rdkcentral/bascule"
 	"github.com/segmentio/ksuid"
-	"github.com/xmidt-org/bascule"
 	"github.com/xmidt-org/webpa-common/v2/device"
 )
 
