@@ -1,10 +1,14 @@
 # talaria
 (pronounced "tuh-laa-ree-uh")
 
-[![Build Status](https://github.com/xmidt-org/talaria/actions/workflows/ci.yml/badge.svg)](https://github.com/xmidt-org/talaria/actions/workflows/ci.yml)
-[![codecov.io](https://codecov.io/github/xmidt-org/talaria/coverage.svg?branch=main)](https://codecov.io/github/xmidt-org/talaria?branch=main)
-[![Apache V2 License](http://img.shields.io/badge/license-Apache%20V2-blue.svg)](https://github.com/xmidt-org/talaria/blob/main/LICENSE)
-[![GitHub Release](https://img.shields.io/github/release/xmidt-org/talaria.svg)](https://github.com/xmidt-org/talaria/releases)
+[![Build Status](https://github.com/rdkcentral/talaria/actions/workflows/ci.yml/badge.svg)](https://github.com/rdkcentral/talaria/actions/workflows/ci.yml)
+[![Apache V2 License](http://img.shields.io/badge/license-Apache%20V2-blue.svg)](https://github.com/rdkcentral/talaria/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/release/rdkcentral/talaria.svg)](https://github.com/rdkcentral/talaria/releases)
+
+> [!NOTE]
+> This repository moved from [xmidt-org/talaria](https://github.com/xmidt-org/talaria).
+> The Go module path is now `github.com/rdkcentral/talaria`. To migrate, change
+> imports of `github.com/xmidt-org/talaria` to `github.com/rdkcentral/talaria`.
 
 ## Summary
 Talaria's primary function is to interact with the devices:
@@ -33,11 +37,11 @@ The communication with the device happens over a websocket
 using [WRP Messages](https://github.com/xmidt-org/wrp-c/wiki/Web-Routing-Protocol).
 
 Talaria can send events originating from the device as well as emit its own events.
-When this occurs, the event is sent to [Caduceus](https://github.com/xmidt-org/caduceus).
+When this occurs, the event is sent to [Caduceus](https://github.com/rdkcentral/caduceus).
 
 Talaria has three API endpoints to interact with the devices connected to itself.
 A [XMiDT](https://xmidt.io/) cloud client should not directly query against a talaria.
-Instead, they should send a request through [scytale](https://github.com/xmidt-org/scytale).
+Instead, they should send a request through [scytale](https://github.com/rdkcentral/scytale).
 
 #### Device Statistics - `/device/{deviceID}/stat` endpoint
 This will return the statistics of the connected device,
@@ -84,15 +88,15 @@ version 1.11 or greater. Find more information on the [Go website](https://golan
 
 You can directly use `go get` to put the Talaria binary into your `GOPATH`:
 ```bash
-GO111MODULE=on go get github.com/xmidt-org/talaria
+GO111MODULE=on go get github.com/rdkcentral/talaria
 ```
 
 You can also clone the repository yourself and build using make:
 
 ```bash
-mkdir -p $GOPATH/src/github.com/xmidt-org
-cd $GOPATH/src/github.com/xmidt-org
-git clone git@github.com:xmidt-org/talaria.git
+mkdir -p $GOPATH/src/github.com/rdkcentral
+cd $GOPATH/src/github.com/rdkcentral
+git clone git@github.com:rdkcentral/talaria.git
 cd talaria
 make build
 ```
@@ -131,9 +135,9 @@ go mod vendor
 docker build -t talaria:local -f deploy/Dockerfile .
 ```
 This allows you to test local changes to a dependency. For example, you can build 
-a Talaria image with the changes to an upcoming changes to [webpa-common](https://github.com/xmidt-org/webpa-common) by using the [replace](https://golang.org/ref/mod#go) directive in your go.mod file like so:
+a Talaria image with the changes to an upcoming changes to [webpa-common](https://github.com/rdkcentral/webpa-common) by using the [replace](https://golang.org/ref/mod#go) directive in your go.mod file like so:
 ```
-replace github.com/xmidt-org/webpa-common v1.10.8 => ../webpa-common
+replace github.com/rdkcentral/webpa-common v1.10.8 => ../webpa-common
 ```
 **Note:** if you omit `go mod vendor`, your build will fail as the path `../webpa-common` does not exist on the builder container.
 
