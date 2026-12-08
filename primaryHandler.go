@@ -4,25 +4,29 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"crypto/tls"
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/justinas/alice"
+	"github.com/lestrrat-go/jwx/v4/jws"
+	"github.com/lestrrat-go/jwx/v4/jwt"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rdkcentral/bascule"
 	"github.com/rdkcentral/bascule/basculehttp"
-	"github.com/rdkcentral/sallust"
+	"github.com/rdkcentral/bascule/basculejwt"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/clortho/clorthometrics"
-	"github.com/xmidt-org/clortho/clorthozap"
-	"github.com/xmidt-org/touchstone"
-	"go.uber.org/zap"
-
 	"github.com/xmidt-org/clortho"
+	"github.com/xmidt-org/touchstone"
+	"go.uber.org/multierr"
+	"go.uber.org/zap"
 
 	"github.com/rdkcentral/webpa-common/v2/device"
 	//nolint:staticcheck
@@ -80,14 +84,172 @@ const (
 // such as authentication layers
 var NoOpConstructor = func(h http.Handler) http.Handler { return h }
 
+// clorthoHTTPClientConfig configures the HTTP client used to fetch keys.
+type clorthoHTTPClientConfig struct {
+	// ClientTimeout bounds a whole exchange with a key server, including
+	// reading the body.  Defaults to 30s.
+	ClientTimeout time.Duration
+
+	// NetDialerTimeout bounds connection establishment.  Defaults to 5s.
+	NetDialerTimeout time.Duration
+}
+
+// clorthoConfig wraps clortho provider configurations with an HTTP client.
+type clorthoConfig struct {
+	// Client configures the HTTP client given to every http or https key source
+	Client clorthoHTTPClientConfig
+
+	// PerKeys are per-key providers to build from config
+	PerKeys []clortho.PerKeyConfig `json:"perKeys"`
+
+	// KeySets are key set providers to build from config
+	KeySets []clortho.KeySetConfig `json:"keySets"`
+
+	// Fixed are fixed key providers to build from config
+	Fixed []clortho.FixedKeyConfig `json:"fixed"`
+}
+
 // JWTValidator provides a convenient way to define jwt validator through config files
 type JWTValidator struct {
-	// Config is used to create the clortho Resolver for JWT verification keys
-	Config clortho.Config `json:"config"`
+	// Clortho configures key providers for JWT verification
+	Clortho clorthoConfig `json:"clortho"`
 
-	// Leeway is used to set the amount of time buffer should be given to JWT
-	// time values, such as nbf
-	Leeway Leeway
+	// Leeway is the clock skew tolerated when checking the JWT's exp, nbf and
+	// iat claims.  It must not be negative.
+	Leeway time.Duration `json:"leeway"`
+}
+
+// newJWTParseOptions builds the options for parsing and verifying a JWT.
+func newJWTParseOptions(keyProvider jws.KeyProvider, leeway time.Duration) ([]jwt.ParseOption, error) {
+	if leeway < 0 {
+		return nil, fmt.Errorf("leeway must not be negative: %s", leeway)
+	}
+
+	opts := []jwt.ParseOption{jwt.WithKeyProvider(keyProvider)}
+	if leeway > 0 {
+		opts = append(opts, jwt.WithAcceptableSkew(leeway))
+	}
+
+	return opts, nil
+}
+
+const (
+	defaultClorthoClientTimeout = 30 * time.Second
+	defaultClorthoDialerTimeout = 5 * time.Second
+)
+
+// newClorthoHTTPClient builds the HTTP client clortho uses to fetch keys.
+func newClorthoHTTPClient(cfg clorthoHTTPClientConfig) *http.Client {
+	clientTimeout := cfg.ClientTimeout
+	if clientTimeout <= 0 {
+		clientTimeout = defaultClorthoClientTimeout
+	}
+
+	dialerTimeout := cfg.NetDialerTimeout
+	if dialerTimeout <= 0 {
+		dialerTimeout = defaultClorthoDialerTimeout
+	}
+
+	return &http.Client{
+		Timeout: clientTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+		Transport: &http.Transport{
+			DialContext: (&net.Dialer{
+				Timeout: dialerTimeout,
+			}).DialContext,
+			TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12},
+		},
+	}
+}
+
+// isHTTPSource reports whether a key source is reached over http or https.
+func isHTTPSource(uri string) bool {
+	u, err := url.Parse(uri)
+	if err != nil {
+		return false
+	}
+	return u.Scheme == "http" || u.Scheme == "https"
+}
+
+// buildKeyProvider builds a jws.KeyProvider from the clortho configuration.
+// It supports PerKey, KeySet, and Fixed providers.
+func buildKeyProvider(cfg clorthoConfig) (jws.KeyProvider, error) {
+	client := newClorthoHTTPClient(cfg.Client)
+
+	var providers []jws.KeyProvider
+	var errs []error
+
+	// Create PerKey providers
+	for _, pkcfg := range cfg.PerKeys {
+		pkcfg.Client = client
+		pkp, err := clortho.NewPerKeyProvider(pkcfg)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("failed to create PerKeyProvider: %w", err))
+			continue
+		}
+		providers = append(providers, pkp)
+	}
+
+	// Create KeySet providers
+	for _, kscfg := range cfg.KeySets {
+		for j, source := range kscfg.Sources {
+			if isHTTPSource(source.URI) {
+				kscfg.Sources[j].Client = client
+			}
+		}
+		ksp, err := clortho.NewKeySetProvider(kscfg)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("failed to create KeySetProvider: %w", err))
+			continue
+		}
+		providers = append(providers, ksp)
+	}
+
+	// Create Fixed providers
+	for _, fcfg := range cfg.Fixed {
+		fp, err := clortho.NewFixedKeyProvider(fcfg)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("failed to create FixedKeyProvider: %w", err))
+			continue
+		}
+		providers = append(providers, fp)
+	}
+
+	if len(errs) > 0 {
+		return nil, multierr.Combine(errs...)
+	}
+
+	if len(providers) == 0 {
+		return nil, errors.New("no key providers configured")
+	}
+
+	// If we have only one provider, return it directly
+	if len(providers) == 1 {
+		return providers[0], nil
+	}
+
+	return chainKeyProvider(providers), nil
+}
+
+// chainKeyProvider consults its providers in order and uses the keys from the
+// first one that has them.  It fails only when every provider fails.
+type chainKeyProvider []jws.KeyProvider
+
+var _ jws.KeyProvider = chainKeyProvider(nil)
+
+func (c chainKeyProvider) FetchKeys(ctx context.Context, sink jws.KeySink, sig *jws.Signature, msg *jws.Message) error {
+	var errs []error
+	for _, p := range c {
+		err := p.FetchKeys(ctx, sink, sig, msg)
+		if err == nil {
+			return nil
+		}
+		errs = append(errs, err)
+	}
+
+	return multierr.Combine(errs...)
 }
 
 func authStatusCoder(request *http.Request, err error) int {
@@ -154,53 +316,30 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 
 	if v.IsSet(JWTValidatorConfigKey) {
 		var jwtVal JWTValidator
-		_ = v.UnmarshalKey(JWTValidatorConfigKey, &jwtVal)
-
-		kr := clortho.NewKeyRing()
-
-		// Instantiate a fetcher for the resolver
-		f, err := clortho.NewFetcher()
-		if err != nil {
-			return nil, errors.New("failed to create clortho fetcher")
+		if err := v.UnmarshalKey(JWTValidatorConfigKey, &jwtVal); err != nil {
+			return nil, fmt.Errorf("failed to read %s config: %w", JWTValidatorConfigKey, err)
 		}
 
-		resolver, err := clortho.NewResolver(
-			clortho.WithConfig(jwtVal.Config),
-			clortho.WithKeyRing(kr),
-			clortho.WithFetcher(f),
-		)
+		// Build clortho key provider from configuration
+		keyProvider, err := buildKeyProvider(jwtVal.Clortho)
 		if err != nil {
-			return nil, errors.New("failed to create clortho reolver")
+			return nil, fmt.Errorf("failed to build key provider: %w", err)
 		}
 
-		var zConfig sallust.Config
-		_ = v.UnmarshalKey("zap", &zConfig)
-		zlogger := zap.Must(zConfig.Build())
-		// Instantiate a metric listener for the resolver
-		cml, err := clorthometrics.NewListener(clorthometrics.WithFactory(tf))
+		parseOpts, err := newJWTParseOptions(keyProvider, jwtVal.Leeway)
 		if err != nil {
-			return nil, errors.New("failed to create clortho metrics listener")
-
+			return nil, err
 		}
 
-		// Instantiate a logging listener for the resolver
-		czl, err := clorthozap.NewListener(
-			clorthozap.WithLogger(zlogger),
-		)
+		// Create JWT parser using basculejwt with the clortho key provider
+		// This uses lestrrat-go/jwx/v4 JWT parsing internally
+		jwtParser, err := basculejwt.NewTokenParser(parseOpts...)
 		if err != nil {
-			return nil, errors.New("failed to create clortho zap logger listener")
-
+			return nil, fmt.Errorf("failed to create JWT parser: %w", err)
 		}
-
-		resolver.AddListener(cml)
-		resolver.AddListener(czl)
 
 		authParser, err := basculehttp.NewAuthorizationParser(
-			basculehttp.WithScheme(basculehttp.SchemeBearer, &RawAttributesBearerTokenParser{
-				DefaultKeyID: DefaultKeyID,
-				Resolver:     resolver,
-				Leeway:       jwtVal.Leeway,
-			}),
+			basculehttp.WithScheme(basculehttp.SchemeBearer, jwtParser),
 		)
 		if err != nil {
 			return nil, errors.New("failed to create JWT authorization parser")
