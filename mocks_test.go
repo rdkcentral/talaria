@@ -8,6 +8,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rdkcentral/webpa-common/v2/device"
+	"github.com/rdkcentral/wrp-go/v3"
+	wrpv5 "github.com/rdkcentral/wrp-go/v5"
+	"github.com/rdkcentral/wrpkafka"
 	"github.com/stretchr/testify/mock"
 	"github.com/xmidt-org/webpa-common/v2/device"
 	"github.com/xmidt-org/wrp-go/v3"

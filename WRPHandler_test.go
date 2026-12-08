@@ -15,15 +15,15 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rdkcentral/webpa-common/v2/device"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-	"github.com/xmidt-org/webpa-common/v2/device"
 	"go.uber.org/zap/zaptest"
 
-	"github.com/xmidt-org/webpa-common/v2/xhttp"
-	"github.com/xmidt-org/wrp-go/v3"
-	"github.com/xmidt-org/wrp-go/v3/wrphttp"
+	"github.com/rdkcentral/webpa-common/v2/xhttp"
+	"github.com/rdkcentral/wrp-go/v3"
+	"github.com/rdkcentral/wrp-go/v3/wrphttp"
 )
 
 const (

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rdkcentral/wrp-go/v5"
 	"github.com/stretchr/testify/require"
-	"github.com/xmidt-org/wrp-go/v5"
 )
 
 const (

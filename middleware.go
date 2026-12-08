@@ -10,8 +10,8 @@ import (
 
 	"github.com/justinas/alice"
 	"github.com/rdkcentral/bascule"
+	"github.com/rdkcentral/webpa-common/v2/device"
 	"github.com/segmentio/ksuid"
-	"github.com/xmidt-org/webpa-common/v2/device"
 )
 
 func init() {

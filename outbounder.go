@@ -7,14 +7,14 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/rdkcentral/webpa-common/v2/adapter"
+	"github.com/rdkcentral/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/event"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/webpa-common/v2/adapter"
-	"github.com/xmidt-org/webpa-common/v2/device"
-	"github.com/xmidt-org/webpa-common/v2/event"
 	"go.uber.org/zap"
 
-	"github.com/xmidt-org/webpa-common/v2/xresolver"
-	"github.com/xmidt-org/webpa-common/v2/xresolver/consul"
+	"github.com/rdkcentral/webpa-common/v2/xresolver"
+	"github.com/rdkcentral/webpa-common/v2/xresolver/consul"
 )
 
 const (

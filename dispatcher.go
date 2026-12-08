@@ -6,7 +6,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/xmidt-org/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/device"
 )
 
 var ErrOutboundQueueFull = errors.New("outbound message queue full")

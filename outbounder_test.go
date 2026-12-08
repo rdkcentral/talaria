@@ -12,15 +12,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rdkcentral/sallust"
+	"github.com/rdkcentral/webpa-common/v2/adapter"
+	"github.com/rdkcentral/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/event"
+	"github.com/rdkcentral/wrp-go/v3"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/xmidt-org/sallust"
 	"github.com/xmidt-org/touchstone"
-	"github.com/xmidt-org/webpa-common/v2/adapter"
-	"github.com/xmidt-org/webpa-common/v2/device"
-	"github.com/xmidt-org/webpa-common/v2/event"
-	"github.com/xmidt-org/wrp-go/v3"
 	"go.uber.org/zap/zaptest"
 )
 
