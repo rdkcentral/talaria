@@ -8,8 +8,8 @@ import (
 
 	"github.com/golang-jwt/jwt"
 	"github.com/goph/emperror"
-	"github.com/xmidt-org/bascule"
-	"github.com/xmidt-org/bascule/basculehttp"
+	"github.com/rdkcentral/bascule"
+	"github.com/rdkcentral/bascule/basculehttp"
 	"github.com/xmidt-org/clortho"
 )
 

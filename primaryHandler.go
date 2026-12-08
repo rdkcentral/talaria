@@ -13,26 +13,26 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/justinas/alice"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rdkcentral/bascule"
+	"github.com/rdkcentral/bascule/basculehttp"
+	"github.com/rdkcentral/sallust"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/bascule"
-	"github.com/xmidt-org/bascule/basculehttp"
 	"github.com/xmidt-org/clortho/clorthometrics"
 	"github.com/xmidt-org/clortho/clorthozap"
-	"github.com/xmidt-org/sallust"
 	"github.com/xmidt-org/touchstone"
 	"go.uber.org/zap"
 
 	"github.com/xmidt-org/clortho"
 
-	"github.com/xmidt-org/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/device"
 	//nolint:staticcheck
-	"github.com/xmidt-org/webpa-common/v2/service"
-	"github.com/xmidt-org/webpa-common/v2/service/accessor"
-	"github.com/xmidt-org/webpa-common/v2/service/servicehttp"
-	"github.com/xmidt-org/webpa-common/v2/xhttp"
-	"github.com/xmidt-org/webpa-common/v2/xhttp/xfilter"
-	"github.com/xmidt-org/webpa-common/v2/xhttp/xtimeout"
-	"github.com/xmidt-org/wrp-go/v3/wrphttp"
+	"github.com/rdkcentral/webpa-common/v2/service"
+	"github.com/rdkcentral/webpa-common/v2/service/accessor"
+	"github.com/rdkcentral/webpa-common/v2/service/servicehttp"
+	"github.com/rdkcentral/webpa-common/v2/xhttp"
+	"github.com/rdkcentral/webpa-common/v2/xhttp/xfilter"
+	"github.com/rdkcentral/webpa-common/v2/xhttp/xtimeout"
+	"github.com/rdkcentral/wrp-go/v3/wrphttp"
 )
 
 const (

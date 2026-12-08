@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/xmidt-org/webpa-common/v2/convey"
-	"github.com/xmidt-org/webpa-common/v2/device"
-	"github.com/xmidt-org/wrp-go/v3"
-	"github.com/xmidt-org/wrp-go/v3/wrpmeta"
+	"github.com/rdkcentral/webpa-common/v2/convey"
+	"github.com/rdkcentral/webpa-common/v2/device"
+	"github.com/rdkcentral/wrp-go/v3"
+	"github.com/rdkcentral/wrp-go/v3/wrpmeta"
 )
 
 const (

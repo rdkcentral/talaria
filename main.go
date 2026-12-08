@@ -17,31 +17,31 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"go.uber.org/zap"
 
+	"github.com/rdkcentral/candlelight"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/candlelight"
 	"github.com/xmidt-org/touchstone"
 
 	//nolint:staticcheck
-	"github.com/xmidt-org/webpa-common/v2/xmetrics"
+	"github.com/rdkcentral/webpa-common/v2/xmetrics"
 
-	"github.com/xmidt-org/webpa-common/v2/adapter"
+	"github.com/rdkcentral/webpa-common/v2/adapter"
 	//nolint:staticcheck
-	"github.com/xmidt-org/webpa-common/v2/concurrent"
-	"github.com/xmidt-org/webpa-common/v2/device"
-	"github.com/xmidt-org/webpa-common/v2/device/devicegate"
-	"github.com/xmidt-org/webpa-common/v2/device/devicehealth"
-	"github.com/xmidt-org/webpa-common/v2/device/rehasher"
+	"github.com/rdkcentral/webpa-common/v2/concurrent"
+	"github.com/rdkcentral/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/device/devicegate"
+	"github.com/rdkcentral/webpa-common/v2/device/devicehealth"
+	"github.com/rdkcentral/webpa-common/v2/device/rehasher"
 
 	//nolint:staticcheck
-	"github.com/xmidt-org/webpa-common/v2/server"
+	"github.com/rdkcentral/webpa-common/v2/server"
 	//nolint:staticcheck
-	"github.com/xmidt-org/webpa-common/v2/service"
-	"github.com/xmidt-org/webpa-common/v2/service/accessor"
-	"github.com/xmidt-org/webpa-common/v2/service/monitor"
+	"github.com/rdkcentral/webpa-common/v2/service"
+	"github.com/rdkcentral/webpa-common/v2/service/accessor"
+	"github.com/rdkcentral/webpa-common/v2/service/monitor"
 
-	"github.com/xmidt-org/webpa-common/v2/service/servicecfg"
-	"github.com/xmidt-org/webpa-common/v2/xresolver/consul"
+	"github.com/rdkcentral/webpa-common/v2/service/servicecfg"
+	"github.com/rdkcentral/webpa-common/v2/xresolver/consul"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gorilla/mux/otelmux"
 )
 

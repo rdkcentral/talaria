@@ -12,13 +12,13 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rdkcentral/bascule"
+	"github.com/rdkcentral/sallust"
+	"github.com/rdkcentral/webpa-common/v2/device"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/xmidt-org/bascule"
-	"github.com/xmidt-org/sallust"
 	"github.com/xmidt-org/touchstone"
-	"github.com/xmidt-org/webpa-common/v2/device"
 	"go.uber.org/zap"
 )
 

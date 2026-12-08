@@ -21,12 +21,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rdkcentral/wrp-go/v5"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/kafka"
 	"github.com/testcontainers/testcontainers-go/wait"
 	"github.com/twmb/franz-go/pkg/kgo"
-	"github.com/xmidt-org/wrp-go/v5"
 )
 
 // ThemisInstance represents a single Themis JWT issuer instance.

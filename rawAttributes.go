@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package main
 
-import "github.com/xmidt-org/bascule"
+import "github.com/rdkcentral/bascule"
 
 // RawAttributes is the interface that wraps methods which dictate how to interact
 // with a token's attributes. It adds functionality on top of bascule Attributes by including
