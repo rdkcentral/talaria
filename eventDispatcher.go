@@ -15,10 +15,10 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/xmidt-org/webpa-common/v2/device"
-	"github.com/xmidt-org/webpa-common/v2/event"
+	"github.com/rdkcentral/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/event"
 
-	"github.com/xmidt-org/wrp-go/v3"
+	"github.com/rdkcentral/wrp-go/v3"
 )
 
 var (

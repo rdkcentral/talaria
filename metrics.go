@@ -13,7 +13,7 @@ import (
 
 	// TODO replace httpaux/retry with github.com/rdkcentral/retry
 	//nolint:staticcheck
-	"github.com/xmidt-org/httpaux/retry"
+	"github.com/rdkcentral/httpaux/retry"
 	"github.com/xmidt-org/touchstone"
 )
 

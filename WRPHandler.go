@@ -13,11 +13,11 @@ import (
 	gokithttp "github.com/go-kit/kit/transport/http"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/xmidt-org/webpa-common/v2/adapter"
-	"github.com/xmidt-org/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/adapter"
+	"github.com/rdkcentral/webpa-common/v2/device"
 
-	"github.com/xmidt-org/webpa-common/v2/xhttp"
-	"github.com/xmidt-org/wrp-go/v3/wrphttp"
+	"github.com/rdkcentral/webpa-common/v2/xhttp"
+	"github.com/rdkcentral/wrp-go/v3/wrphttp"
 )
 
 func withDeviceAccessCheck(errorLogger *zap.Logger, wrpRouterHandler wrphttp.HandlerFunc, d deviceAccess) wrphttp.HandlerFunc {

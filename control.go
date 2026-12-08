@@ -8,20 +8,20 @@ import (
 	"net/http"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/xmidt-org/candlelight"
+	"github.com/rdkcentral/candlelight"
 	"github.com/xmidt-org/touchstone"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gorilla/mux/otelmux"
 	"go.uber.org/zap"
 
 	"github.com/gorilla/mux"
 	"github.com/justinas/alice"
+	"github.com/rdkcentral/webpa-common/v2/device"
+	"github.com/rdkcentral/webpa-common/v2/device/devicegate"
+	"github.com/rdkcentral/webpa-common/v2/device/drain"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/webpa-common/v2/device"
-	"github.com/xmidt-org/webpa-common/v2/device/devicegate"
-	"github.com/xmidt-org/webpa-common/v2/device/drain"
 
-	"github.com/xmidt-org/webpa-common/v2/xhttp"
-	"github.com/xmidt-org/webpa-common/v2/xhttp/gate"
+	"github.com/rdkcentral/webpa-common/v2/xhttp"
+	"github.com/rdkcentral/webpa-common/v2/xhttp/gate"
 )
 
 const (

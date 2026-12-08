@@ -8,12 +8,12 @@ import (
 
 	"github.com/fatih/structs"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rdkcentral/webpa-common/v2/device"
 	"github.com/thedevsaddam/gojsonq/v2"
-	"github.com/xmidt-org/webpa-common/v2/device"
 	"go.uber.org/zap"
 
-	"github.com/xmidt-org/webpa-common/v2/xhttp"
-	"github.com/xmidt-org/wrp-go/v3"
+	"github.com/rdkcentral/webpa-common/v2/xhttp"
+	"github.com/rdkcentral/wrp-go/v3"
 )
 
 // HTTP response aware errors

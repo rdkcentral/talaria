@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/xmidt-org/sallust"
+	"github.com/rdkcentral/sallust"
 	"github.com/xmidt-org/touchstone"
 )
 

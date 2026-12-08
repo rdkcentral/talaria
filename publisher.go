@@ -12,13 +12,13 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/rdkcentral/wrp-go/v3"
+	wrpv5 "github.com/rdkcentral/wrp-go/v5"
+	"github.com/rdkcentral/wrpkafka"
 	"github.com/spf13/viper"
 	"github.com/twmb/franz-go/pkg/sasl"
 	"github.com/twmb/franz-go/pkg/sasl/plain"
 	"github.com/twmb/franz-go/pkg/sasl/scram"
-	"github.com/xmidt-org/wrp-go/v3"
-	wrpv5 "github.com/xmidt-org/wrp-go/v5"
-	"github.com/xmidt-org/wrpkafka"
 	"go.uber.org/zap"
 )
 
