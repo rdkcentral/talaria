@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/rdkcentral/sallust"
+	"github.com/rdkcentral/touchstone"
 	"github.com/rdkcentral/webpa-common/v2/adapter"
 	"github.com/rdkcentral/webpa-common/v2/device"
 	"github.com/rdkcentral/webpa-common/v2/event"
@@ -20,7 +21,6 @@ import (
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/xmidt-org/touchstone"
 	"go.uber.org/zap/zaptest"
 )
 

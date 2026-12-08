@@ -18,13 +18,13 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rdkcentral/bascule"
 	"github.com/rdkcentral/bascule/basculejwt"
+	"github.com/rdkcentral/clortho"
 	"github.com/rdkcentral/sallust"
+	"github.com/rdkcentral/touchstone"
 	"github.com/rdkcentral/webpa-common/v2/device"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/xmidt-org/clortho"
-	"github.com/xmidt-org/touchstone"
 	"go.uber.org/zap"
 )
 

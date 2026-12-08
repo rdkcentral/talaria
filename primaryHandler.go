@@ -22,9 +22,9 @@ import (
 	"github.com/rdkcentral/bascule"
 	"github.com/rdkcentral/bascule/basculehttp"
 	"github.com/rdkcentral/bascule/basculejwt"
+	"github.com/rdkcentral/clortho"
+	"github.com/rdkcentral/touchstone"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/clortho"
-	"github.com/xmidt-org/touchstone"
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 

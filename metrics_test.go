@@ -4,7 +4,7 @@ package main
 
 import (
 	"github.com/rdkcentral/sallust"
-	"github.com/xmidt-org/touchstone"
+	"github.com/rdkcentral/touchstone"
 )
 
 // NewTestOutboundMeasures creates an OutboundMeasures appropriate for a testing environment

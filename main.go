@@ -18,9 +18,9 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/rdkcentral/candlelight"
+	"github.com/rdkcentral/touchstone"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/touchstone"
 
 	//nolint:staticcheck
 	"github.com/rdkcentral/webpa-common/v2/xmetrics"

@@ -759,7 +759,7 @@ func setupXmidtAgent(t *testing.T, themisURL string, debug bool) {
 	}
 
 	req := testcontainers.ContainerRequest{
-		Image: "ghcr.io/xmidt-org/xmidt-agent:v0.9.9-amd64",
+		Image: "ghcr.io/rdkcentral/xmidt-agent:v0.10.23-amd64",
 		Cmd:   cmd,
 		Files: []testcontainers.ContainerFile{
 			{
@@ -825,7 +825,7 @@ func setupThemis(t *testing.T, themisConfigFile string) (*testcontainers.Contain
 	configureTestContainersForPodman(t)
 
 	req := testcontainers.ContainerRequest{
-		Image:        "ghcr.io/xmidt-org/themis:latest-amd64",
+		Image:        "ghcr.io/rdkcentral/themis:latest-amd64",
 		ExposedPorts: []string{"6500/tcp", "6501/tcp", "6502/tcp", "6503/tcp", "6504/tcp"},
 		// DYNAMIC PORT ALLOCATION: No HostConfigModifier - Docker will assign random available ports.
 		// This enables multiple Themis instances to run simultaneously for testing trusted vs untrusted JWT validation.
