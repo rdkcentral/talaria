@@ -14,7 +14,7 @@ import (
 	// TODO replace httpaux/retry with github.com/rdkcentral/retry
 	//nolint:staticcheck
 	"github.com/rdkcentral/httpaux/retry"
-	"github.com/xmidt-org/touchstone"
+	"github.com/rdkcentral/touchstone"
 )
 
 // Metric names
