@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	"encoding/base64"
 	"errors"
@@ -113,9 +114,23 @@ type JWTValidator struct {
 	// Clortho configures key providers for JWT verification
 	Clortho clorthoConfig `json:"clortho"`
 
-	// Leeway is used to set the amount of time buffer should be given to JWT
-	// time values, such as nbf
-	Leeway Leeway `json:"leeway"`
+	// Leeway is the clock skew tolerated when checking the JWT's exp, nbf and
+	// iat claims.  It must not be negative.
+	Leeway time.Duration `json:"leeway"`
+}
+
+// newJWTParseOptions builds the options for parsing and verifying a JWT.
+func newJWTParseOptions(keyProvider jws.KeyProvider, leeway time.Duration) ([]jwt.ParseOption, error) {
+	if leeway < 0 {
+		return nil, fmt.Errorf("leeway must not be negative: %s", leeway)
+	}
+
+	opts := []jwt.ParseOption{jwt.WithKeyProvider(keyProvider)}
+	if leeway > 0 {
+		opts = append(opts, jwt.WithAcceptableSkew(leeway))
+	}
+
+	return opts, nil
 }
 
 const (
@@ -215,9 +230,26 @@ func buildKeyProvider(cfg clorthoConfig) (jws.KeyProvider, error) {
 		return providers[0], nil
 	}
 
-	// If we have multiple providers, we need to create a composite
-	// For now, return the first one; a proper implementation would chain them
-	return providers[0], nil
+	return chainKeyProvider(providers), nil
+}
+
+// chainKeyProvider consults its providers in order and uses the keys from the
+// first one that has them.  It fails only when every provider fails.
+type chainKeyProvider []jws.KeyProvider
+
+var _ jws.KeyProvider = chainKeyProvider(nil)
+
+func (c chainKeyProvider) FetchKeys(ctx context.Context, sink jws.KeySink, sig *jws.Signature, msg *jws.Message) error {
+	var errs []error
+	for _, p := range c {
+		err := p.FetchKeys(ctx, sink, sig, msg)
+		if err == nil {
+			return nil
+		}
+		errs = append(errs, err)
+	}
+
+	return multierr.Combine(errs...)
 }
 
 func authStatusCoder(request *http.Request, err error) int {
@@ -284,7 +316,9 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 
 	if v.IsSet(JWTValidatorConfigKey) {
 		var jwtVal JWTValidator
-		_ = v.UnmarshalKey(JWTValidatorConfigKey, &jwtVal)
+		if err := v.UnmarshalKey(JWTValidatorConfigKey, &jwtVal); err != nil {
+			return nil, fmt.Errorf("failed to read %s config: %w", JWTValidatorConfigKey, err)
+		}
 
 		// Build clortho key provider from configuration
 		keyProvider, err := buildKeyProvider(jwtVal.Clortho)
@@ -292,21 +326,9 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 			return nil, fmt.Errorf("failed to build key provider: %w", err)
 		}
 
-		// Build parse options for JWT parser
-		parseOpts := []jwt.ParseOption{
-			jwt.WithKeyProvider(keyProvider),
-		}
-
-		// Add leeway if configured (convert to max acceptable skew)
-		maxLeeway := jwtVal.Leeway.EXP
-		if jwtVal.Leeway.NBF > maxLeeway {
-			maxLeeway = jwtVal.Leeway.NBF
-		}
-		if jwtVal.Leeway.IAT > maxLeeway {
-			maxLeeway = jwtVal.Leeway.IAT
-		}
-		if maxLeeway > 0 {
-			parseOpts = append(parseOpts, jwt.WithAcceptableSkew(time.Duration(maxLeeway)*time.Second))
+		parseOpts, err := newJWTParseOptions(keyProvider, jwtVal.Leeway)
+		if err != nil {
+			return nil, err
 		}
 
 		// Create JWT parser using basculejwt with the clortho key provider

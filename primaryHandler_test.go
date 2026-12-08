@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"net/http"
@@ -11,16 +12,152 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jws"
+	"github.com/lestrrat-go/jwx/v4/jwt"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rdkcentral/bascule"
+	"github.com/rdkcentral/bascule/basculejwt"
 	"github.com/rdkcentral/sallust"
 	"github.com/rdkcentral/webpa-common/v2/device"
 	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/xmidt-org/clortho"
 	"github.com/xmidt-org/touchstone"
 	"go.uber.org/zap"
 )
+
+type recordingSink struct{ keys []any }
+
+func (s *recordingSink) Key(_ jwa.SignatureAlgorithm, key any) { s.keys = append(s.keys, key) }
+
+func TestChainKeyProvider(t *testing.T) {
+	var calls []string
+	failing := func(name string) jws.KeyProvider {
+		return jws.KeyProviderFunc(func(context.Context, jws.KeySink, *jws.Signature, *jws.Message) error {
+			calls = append(calls, name)
+			return errors.New(name + " failed")
+		})
+	}
+	succeeding := func(name string) jws.KeyProvider {
+		return jws.KeyProviderFunc(func(_ context.Context, sink jws.KeySink, _ *jws.Signature, _ *jws.Message) error {
+			calls = append(calls, name)
+			sink.Key(jwa.HS256(), name)
+			return nil
+		})
+	}
+
+	tests := []struct {
+		description   string
+		providers     chainKeyProvider
+		expectedCalls []string
+		expectedKeys  []any
+		expectedErr   []string
+	}{
+		{
+			description:   "Later provider supplies the key",
+			providers:     chainKeyProvider{failing("a"), succeeding("b")},
+			expectedCalls: []string{"a", "b"},
+			expectedKeys:  []any{"b"},
+		},
+		{
+			description:   "First success wins",
+			providers:     chainKeyProvider{succeeding("a"), succeeding("b")},
+			expectedCalls: []string{"a"},
+			expectedKeys:  []any{"a"},
+		},
+		{
+			description:   "All fail",
+			providers:     chainKeyProvider{failing("a"), failing("b")},
+			expectedCalls: []string{"a", "b"},
+			expectedErr:   []string{"a failed", "b failed"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			calls = nil
+			sink := &recordingSink{}
+			err := tc.providers.FetchKeys(context.Background(), sink, nil, nil)
+
+			assert.Equal(t, tc.expectedCalls, calls)
+			assert.Equal(t, tc.expectedKeys, sink.keys)
+			if len(tc.expectedErr) == 0 {
+				assert.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			for _, msg := range tc.expectedErr {
+				assert.Contains(t, err.Error(), msg)
+			}
+		})
+	}
+}
+
+func TestBuildKeyProviderMultiple(t *testing.T) {
+	cfg := clorthoConfig{PerKeys: []clortho.PerKeyConfig{
+		{Template: "http://one.example.com/keys/{keyID}"},
+		{Template: "http://two.example.com/keys/{keyID}"},
+	}}
+	kp, err := buildKeyProvider(cfg)
+	require.NoError(t, err)
+	assert.Len(t, kp, 2)
+
+	cfg.PerKeys = cfg.PerKeys[:1]
+	kp, err = buildKeyProvider(cfg)
+	require.NoError(t, err)
+	assert.IsType(t, &clortho.PerKeyProvider{}, kp)
+
+	_, err = buildKeyProvider(clorthoConfig{})
+	assert.Error(t, err)
+}
+
+func TestNewJWTParseOptions(t *testing.T) {
+	key := []byte("0123456789abcdef0123456789abcdef")
+	keyProvider := jws.KeyProviderFunc(func(_ context.Context, sink jws.KeySink, _ *jws.Signature, _ *jws.Message) error {
+		sink.Key(jwa.HS256(), key)
+		return nil
+	})
+
+	_, err := newJWTParseOptions(keyProvider, -time.Second)
+	require.Error(t, err)
+
+	built, err := jwt.NewBuilder().
+		Subject("device").
+		Expiration(time.Now().Add(-10 * time.Second)).
+		Build()
+	require.NoError(t, err)
+	signed, err := jwt.Sign(built, jwt.WithKey(jwa.HS256(), key))
+	require.NoError(t, err)
+
+	tests := []struct {
+		description string
+		leeway      time.Duration
+		expectedErr bool
+	}{
+		{description: "No leeway rejects expired token", expectedErr: true},
+		{description: "Leeway shorter than expiry age", leeway: 5 * time.Second, expectedErr: true},
+		{description: "Leeway covers expiry age", leeway: 30 * time.Second},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.description, func(t *testing.T) {
+			opts, err := newJWTParseOptions(keyProvider, tc.leeway)
+			require.NoError(t, err)
+
+			parser, err := basculejwt.NewTokenParser(opts...)
+			require.NoError(t, err)
+
+			_, err = parser.Parse(context.Background(), string(signed))
+			if tc.expectedErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
 
 func TestAuthStatusCoder(t *testing.T) {
 	tests := []struct {

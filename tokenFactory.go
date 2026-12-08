@@ -10,25 +10,6 @@ import (
 	"github.com/rdkcentral/bascule/basculehttp"
 )
 
-// Leeway configures optional JWT time checks in seconds.
-type Leeway struct {
-	EXP int64 `json:"exp"`
-	NBF int64 `json:"nbf"`
-	IAT int64 `json:"iat"`
-}
-
-// RawAttributesBearerTokenParser is deprecated.
-// JWT parsing is now handled by basculejwt.NewTokenParser in primaryHandler.go
-type RawAttributesBearerTokenParser struct {
-	DefaultKeyID string
-	Leeway       Leeway
-}
-
-// Parse is deprecated and no longer used
-func (r RawAttributesBearerTokenParser) Parse(ctx context.Context, value string) (bascule.Token, error) {
-	return nil, errors.New("RawAttributesBearerTokenParser is deprecated - use basculejwt.NewTokenParser instead")
-}
-
 func nonEmptyPrincipalValidator(token bascule.Token) error {
 	if token == nil || token.Principal() == "" {
 		return errors.New("empty token principal")

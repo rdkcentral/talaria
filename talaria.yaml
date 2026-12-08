@@ -335,8 +335,9 @@ inbound:
 # jwtValidator provides the details about where to get the keys used to verify
 # the JWTs presented as authorization.
 # If configured, it is used to authenticate devices during registration.
-# At least one key provider (perKeys, keySets or fixed) is required, and only
-# the first one configured is used.
+# At least one key provider (perKeys, keySets or fixed) is required.  When
+# several are configured they are tried in the order perKeys, keySets, fixed,
+# and the first one that has the key for the JWT's kid is used.
 # (Optional)
 jwtValidator:
   clortho:
@@ -408,13 +409,10 @@ jwtValidator:
         #   ignoreKeyUsage: false
         #   ignoreKeyAlgorithm: false
 
-  # leeway is the time buffer, in seconds, given to JWT time claims.  The
-  # largest of the three values is used as the acceptable clock skew.
-  # (Optional) defaults to 0
-  # leeway:
-  #   exp: 0
-  #   nbf: 0
-  #   iat: 0
+  # leeway is the clock skew tolerated when checking the JWT's exp, nbf and iat
+  # claims.  It must not be negative.
+  # (Optional) defaults to 0s
+  # leeway: "5s"
 
 # Alternative key providers.  These go inside jwtValidator.clortho, next to or
 # instead of perKeys.
