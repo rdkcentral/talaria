@@ -334,28 +334,17 @@ inbound:
 ########################################
 
 jwtValidator:
-  Config:
-    Resolve:
-      # Template is a URI template used to fetch keys.  This template may
-      # use a single parameter named keyID, e.g. http://keys.com/{keyID}.
-      # This field is required and has no default.
-      Template: DEVICE_THEMIS_URL
+  clortho:
+    perKeys:
+      - # template is the URL a key is fetched from, with {keyID} where the kid
+        # goes, e.g. http://keys.com/{keyID}.
+        # This field is required and has no default.
+        template: DEVICE_THEMIS_URL
 
 # Any combination of these configurations may be used for authorization.
 # If ANY match, the request goes onwards.  If none are provided, no requests
 # will be accepted.
 
-# # jwtValidator provides the details about where to get the keys for JWT
-# # kid values and their associated information (expiration, etc) for JWTs
-# # used as authorization.
-# # If configured, it is used to authenticate devices during registration.
-# # (Optional)
-# jwtValidator:
-#   keys:
-#     factory:
-#       uri: "https://jwt.example.com/keys/{keyId}"
-#     purpose: 0
-#     updateInterval: 604800000000000
 
 # # deviceAccessCheck configures the strategy to ensure WRP messages only reach those devices they
 # # are authorized to (essential to secure multi-tenant clouds). The type can be "monitor" or "enforce".

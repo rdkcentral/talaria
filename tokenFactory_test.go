@@ -14,7 +14,6 @@ import (
 
 type stubTokenType struct {
 	principal string
-	typeName  string
 }
 
 func (stt stubTokenType) Principal() string {

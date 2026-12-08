@@ -10,11 +10,6 @@ import (
 	"github.com/rdkcentral/bascule/basculehttp"
 )
 
-const (
-	jwtPrincipalKey = "jwt"
-	jwtTokenType    = "jwt"
-)
-
 // Leeway configures optional JWT time checks in seconds.
 type Leeway struct {
 	EXP int64 `json:"exp"`

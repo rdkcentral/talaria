@@ -13,10 +13,6 @@ import (
 	wrpv5 "github.com/rdkcentral/wrp-go/v5"
 	"github.com/rdkcentral/wrpkafka"
 	"github.com/stretchr/testify/mock"
-	"github.com/xmidt-org/webpa-common/v2/device"
-	"github.com/xmidt-org/wrp-go/v3"
-	wrpv5 "github.com/xmidt-org/wrp-go/v5"
-	"github.com/xmidt-org/wrpkafka"
 
 	dto "github.com/prometheus/client_model/go"
 )

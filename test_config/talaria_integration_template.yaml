@@ -61,9 +61,9 @@ inbound:
   authKey: dXNlcjpwYXNz
   timeout: "120s"
 jwtValidator:
-  Config:
-    Resolve:
-      Template: DEVICE_THEMIS_URL
+  clortho:
+    perKeys:
+      - template: DEVICE_THEMIS_URL
 service:
   defaultScheme: http
   vnodeCount: 211

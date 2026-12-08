@@ -332,29 +332,124 @@ inbound:
 #   Authorization Related Configuration
 ########################################
 
+# jwtValidator provides the details about where to get the keys used to verify
+# the JWTs presented as authorization.
+# If configured, it is used to authenticate devices during registration.
+# At least one key provider (perKeys, keySets or fixed) is required, and only
+# the first one configured is used.
+# (Optional)
 jwtValidator:
-  Config:
-    Resolve:
-      # Template is a URI template used to fetch keys.  This template may
-      # use a single parameter named keyID, e.g. http://keys.com/{keyID}.
-      # This field is required and has no default.
-      Template: "http://localhost:6500/keys/{keyID}"
+  clortho:
+    # client configures the HTTP client used to fetch keys from http/https
+    # key sources.
+    # (Optional)
+    client:
+      # clientTimeout bounds a whole exchange with a key server, including
+      # reading the body.
+      # (Optional) defaults to 30s
+      clientTimeout: "30s"
+
+      # netDialerTimeout bounds connection establishment.
+      # (Optional) defaults to 5s
+      netDialerTimeout: "5s"
+
+    # perKeys fetches each key on demand, using the kid of the JWT to build
+    # the URL.
+    perKeys:
+      - # template is the URL a key is fetched from, with {keyID} where the kid
+        # goes.  The scheme must be http or https, and {keyID} may only be in
+        # the path or the query.
+        # This field is required and has no default.
+        template: "http://localhost:6500/keys/{keyID}"
+
+        # allowedKeyIDs are key IDs known to exist on the key server.  They are
+        # exempt from fetchRateLimit.
+        # (Optional) defaults to empty list
+        # allowedKeyIDs:
+        #   - "current"
+
+        # allowedKeyIDsOnly makes allowedKeyIDs the complete list: no other kid
+        # is ever fetched.  Requires at least one allowedKeyIDs entry.
+        # (Optional) defaults to false
+        # allowedKeyIDsOnly: false
+
+        # fetchRateLimit is the shortest time between fetches of key IDs that
+        # are not in allowedKeyIDs.
+        # (Optional) defaults to 10s
+        # fetchRateLimit: "10s"
+
+        # cacheTime is how long a fetched key is held when the server does not
+        # send a Cache-Control max-age.  The result is kept between
+        # minCacheTime and maxCacheTime.
+        # (Optional) defaults to 24h
+        # cacheTime: "24h"
+        # (Optional) minCacheTime defaults to 10m
+        # minCacheTime: "10m"
+        # (Optional) maxCacheTime defaults to 168h
+        # maxCacheTime: "168h"
+
+        # notFoundCoolDown is how long a kid the server did not have is not
+        # asked for again.
+        # (Optional) defaults to 10m
+        # notFoundCoolDown: "10m"
+
+        # failureCoolDown is how long to wait before retrying after a failed
+        # fetch.
+        # (Optional) defaults to 10s
+        # failureCoolDown: "10s"
+
+        # maxResponseBytes limits the size of a key server response.
+        # (Optional) uses the clortho default
+        # maxResponseBytes: 0
+
+        # verify relaxes the checks applied to every key before it is used.
+        # (Optional) both default to false
+        # verify:
+        #   ignoreKeyUsage: false
+        #   ignoreKeyAlgorithm: false
+
+  # leeway is the time buffer, in seconds, given to JWT time claims.  The
+  # largest of the three values is used as the acceptable clock skew.
+  # (Optional) defaults to 0
+  # leeway:
+  #   exp: 0
+  #   nbf: 0
+  #   iat: 0
+
+# Alternative key providers.  These go inside jwtValidator.clortho, next to or
+# instead of perKeys.
+#
+#     # keySets polls one or more JWK set URIs on a schedule.
+#     keySets:
+#       - sources:
+#           - # uri of a JWK set; http, https or a file
+#             uri: "https://jwt.example.com/keys.jwks"
+#             # (Optional) defaults to 24h
+#             refreshInterval: "24h"
+#             # (Optional) defaults to 10m
+#             minRefreshInterval: "10m"
+#             # (Optional) defaults to 168h
+#             maxRefreshInterval: "168h"
+#             # (Optional) defaults to 10
+#             jitterPercentage: 10
+#         # refreshOnUnknownKeyID triggers an early refresh when a JWT names
+#         # a kid that is not known yet.
+#         # (Optional) defaults to false
+#         refreshOnUnknownKeyID: true
+#
+#     # fixed serves keys written directly into this file.  Symmetric keys are
+#     # not allowed.
+#     fixed:
+#       - keys:
+#           - keyID: "my-key"
+#             key: |
+#               -----BEGIN PUBLIC KEY-----
+#               ...
+#               -----END PUBLIC KEY-----
 
 # Any combination of these configurations may be used for authorization.
 # If ANY match, the request goes onwards.  If none are provided, no requests
 # will be accepted.
-
-# # jwtValidator provides the details about where to get the keys for JWT
-# # kid values and their associated information (expiration, etc) for JWTs
-# # used as authorization.
-# # If configured, it is used to authenticate devices during registration.
-# # (Optional)
-# jwtValidator:
-#   keys:
-#     factory:
-#       uri: "https://jwt.example.com/keys/{keyId}"
-#     purpose: 0
-#     updateInterval: 604800000000000
 
 # # deviceAccessCheck configures the strategy to ensure WRP messages only reach those devices they
 # # are authorized to (essential to secure multi-tenant clouds). The type can be "monitor" or "enforce".
