@@ -173,13 +173,28 @@ func isHTTPSource(uri string) bool {
 	return u.Scheme == "http" || u.Scheme == "https"
 }
 
+// stopKeyProviders stops the key set providers buildKeyProvider started.
+type stopKeyProviders func(context.Context) error
+
 // buildKeyProvider builds a jws.KeyProvider from the clortho configuration.
 // It supports PerKey, KeySet, and Fixed providers.
-func buildKeyProvider(cfg clorthoConfig) (jws.KeyProvider, error) {
+//
+// Every KeySetProvider is started here, since one that isn't started never
+// fetches its keys.  The returned function stops them; it is never nil.
+func buildKeyProvider(cfg clorthoConfig) (jws.KeyProvider, stopKeyProviders, error) {
 	client := newClorthoHTTPClient(cfg.Client)
 
 	var providers []jws.KeyProvider
+	var keySets []*clortho.KeySetProvider
 	var errs []error
+
+	stop := func(ctx context.Context) error {
+		stopErrs := make([]error, 0, len(keySets))
+		for _, ksp := range keySets {
+			stopErrs = append(stopErrs, ksp.Stop(ctx))
+		}
+		return multierr.Combine(stopErrs...)
+	}
 
 	// Create PerKey providers
 	for _, pkcfg := range cfg.PerKeys {
@@ -204,6 +219,13 @@ func buildKeyProvider(cfg clorthoConfig) (jws.KeyProvider, error) {
 			errs = append(errs, fmt.Errorf("failed to create KeySetProvider: %w", err))
 			continue
 		}
+
+		if err := ksp.Start(context.Background()); err != nil {
+			errs = append(errs, fmt.Errorf("failed to start KeySetProvider: %w", err))
+			continue
+		}
+
+		keySets = append(keySets, ksp)
 		providers = append(providers, ksp)
 	}
 
@@ -218,20 +240,23 @@ func buildKeyProvider(cfg clorthoConfig) (jws.KeyProvider, error) {
 	}
 
 	if len(errs) > 0 {
-		return nil, multierr.Combine(errs...)
+		return nil, noKeyProviders, multierr.Combine(append(errs, stop(context.Background()))...)
 	}
 
 	if len(providers) == 0 {
-		return nil, errors.New("no key providers configured")
+		return nil, noKeyProviders, errors.New("no key providers configured")
 	}
 
 	// If we have only one provider, return it directly
 	if len(providers) == 1 {
-		return providers[0], nil
+		return providers[0], stop, nil
 	}
 
-	return chainKeyProvider(providers), nil
+	return chainKeyProvider(providers), stop, nil
 }
+
+// noKeyProviders is the stop function when there is nothing to stop.
+func noKeyProviders(context.Context) error { return nil }
 
 // chainKeyProvider consults its providers in order and uses the keys from the
 // first one that has them.  It fails only when every provider fails.
@@ -286,26 +311,43 @@ func getInboundTimeout(v *viper.Viper) time.Duration {
 }
 
 // buildUserPassMap decodes base64-encoded strings of the form user:pass and write them to a map from user -> pass
+//
+// The values are credentials, so a bad one is reported by its position in the
+// list and never by its content.
 func buildUserPassMap(logger *zap.Logger, encodedBasicAuthKeys []string) (userPass map[string]string) {
 	userPass = make(map[string]string)
 
-	for _, encodedKey := range encodedBasicAuthKeys {
+	for i, encodedKey := range encodedBasicAuthKeys {
 		decoded, err := base64.StdEncoding.DecodeString(encodedKey)
 		if err != nil {
-			logger.Info("Failed to base64-decode basic auth key", zap.String("key", encodedKey), zap.Error(err))
+			logger.Warn("ignoring basic auth key that is not valid base64", zap.Int("index", i))
+			continue
 		}
 
-		i := bytes.IndexByte(decoded, ':')
-		logger.Debug("Decoded basic auth key", zap.ByteString("key", decoded), zap.Int("delimeterIndex", i))
-		if i > 0 {
-			userPass[string(decoded[:i])] = string(decoded[i+1:])
+		colon := bytes.IndexByte(decoded, ':')
+		if colon <= 0 {
+			logger.Warn("ignoring basic auth key that is not <user>:<password>", zap.Int("index", i))
+			continue
 		}
+
+		userPass[string(decoded[:colon])] = string(decoded[colon+1:])
 	}
 	return
 }
 
+// NewPrimaryHandler builds talaria's primary handler.  The returned function
+// stops what the handler started, the JWT key refreshers; call it at shutdown.
+// It is never nil.
 func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Viper, a accessor.Accessor, e service.Environment,
-	controlConstructor alice.Constructor, tf *touchstone.Factory, r *mux.Router) (http.Handler, error) {
+	controlConstructor alice.Constructor, tf *touchstone.Factory, r *mux.Router) (handler http.Handler, stop stopKeyProviders, err error) {
+	stop = noKeyProviders
+	defer func() {
+		if err != nil {
+			_ = stop(context.Background())
+			stop = noKeyProviders
+		}
+	}()
+
 	var (
 		inboundTimeout = getInboundTimeout(v)
 		apiHandler     = r.PathPrefix(fmt.Sprintf("%s/{version:%s|%s}", baseURI, v2, version)).Subrouter()
@@ -317,32 +359,33 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 	if v.IsSet(JWTValidatorConfigKey) {
 		var jwtVal JWTValidator
 		if err := v.UnmarshalKey(JWTValidatorConfigKey, &jwtVal); err != nil {
-			return nil, fmt.Errorf("failed to read %s config: %w", JWTValidatorConfigKey, err)
+			return nil, stop, fmt.Errorf("failed to read %s config: %w", JWTValidatorConfigKey, err)
 		}
 
 		// Build clortho key provider from configuration
-		keyProvider, err := buildKeyProvider(jwtVal.Clortho)
+		keyProvider, stopKeys, err := buildKeyProvider(jwtVal.Clortho)
 		if err != nil {
-			return nil, fmt.Errorf("failed to build key provider: %w", err)
+			return nil, stop, fmt.Errorf("failed to build key provider: %w", err)
 		}
+		stop = stopKeys
 
 		parseOpts, err := newJWTParseOptions(keyProvider, jwtVal.Leeway)
 		if err != nil {
-			return nil, err
+			return nil, stop, err
 		}
 
 		// Create JWT parser using basculejwt with the clortho key provider
 		// This uses lestrrat-go/jwx/v4 JWT parsing internally
 		jwtParser, err := basculejwt.NewTokenParser(parseOpts...)
 		if err != nil {
-			return nil, fmt.Errorf("failed to create JWT parser: %w", err)
+			return nil, stop, fmt.Errorf("failed to create JWT parser: %w", err)
 		}
 
 		authParser, err := basculehttp.NewAuthorizationParser(
 			basculehttp.WithScheme(basculehttp.SchemeBearer, jwtParser),
 		)
 		if err != nil {
-			return nil, errors.New("failed to create JWT authorization parser")
+			return nil, stop, errors.New("failed to create JWT authorization parser")
 		}
 
 		jwtValidators := bascule.Validators[*http.Request]{
@@ -355,7 +398,7 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 			bascule.WithValidators[*http.Request](jwtValidators...),
 		)
 		if err != nil {
-			return nil, errors.New("failed to create JWT authenticator")
+			return nil, stop, errors.New("failed to create JWT authenticator")
 		}
 
 		jwtMiddleware, err := basculehttp.NewMiddleware(
@@ -363,7 +406,7 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 			basculehttp.WithErrorStatusCoder(authStatusCoder),
 		)
 		if err != nil {
-			return nil, errors.New("failed to create JWT auth middleware")
+			return nil, stop, errors.New("failed to create JWT auth middleware")
 		}
 
 		jwtAuthEnforcer = jwtMiddleware.Then
@@ -377,14 +420,14 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 				basculehttp.WithScheme(basculehttp.SchemeBasic, basicAllowedTokenParser{allowed: userPassMap}),
 			)
 			if err != nil {
-				return nil, errors.New("failed to create basic authorization parser")
+				return nil, stop, errors.New("failed to create basic authorization parser")
 			}
 
 			authenticator, err := basculehttp.NewAuthenticator(
 				bascule.WithTokenParsers(authParser),
 			)
 			if err != nil {
-				return nil, errors.New("failed to create basic authenticator")
+				return nil, stop, errors.New("failed to create basic authenticator")
 			}
 
 			basicMiddleware, err := basculehttp.NewMiddleware(
@@ -392,7 +435,7 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 				basculehttp.WithErrorStatusCoder(authStatusCoder),
 			)
 			if err != nil {
-				return nil, errors.New("failed to create basic auth middleware")
+				return nil, stop, errors.New("failed to create basic auth middleware")
 			}
 
 			basicAuthEnforcer = basicMiddleware.Then
@@ -401,7 +444,7 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 
 	im, err := NewInboundMeasures(tf)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create inbound measures: %w", err)
+		return nil, stop, fmt.Errorf("failed to create inbound measures: %w", err)
 	}
 
 	wrpRouterHandler := wrpRouterHandler(logger, manager, getLogger, im)
@@ -411,7 +454,7 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 
 		if err := v.UnmarshalKey(DeviceAccessCheckConfigKey, config); err != nil {
 			logger.Error("Could not unmarshall wrpCheck config for api access to device.")
-			return nil, err
+			return nil, stop, err
 		}
 
 		inboundWRPMessageCounter, err := tf.NewCounterVec(
@@ -423,12 +466,12 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 		)
 		if err != nil {
 			logger.Error(fmt.Sprintf("Could not create %s metric.", InboundWRPMessageCounter))
-			return nil, err
+			return nil, stop, err
 		}
 
 		deviceAccessCheck, err := buildDeviceAccessCheck(config, logger, inboundWRPMessageCounter, manager)
 		if err != nil {
-			return nil, err
+			return nil, stop, err
 		}
 
 		logger.Info("Enabling Device Access Validator.")
@@ -487,7 +530,7 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 		err := v.UnmarshalKey(FailOpenConfigKey, &failOpen)
 		if err != nil {
 			logger.Error("failOpen parse failure", zap.Error(err))
-			return nil, errors.New("failed parsing FailOpen boolean")
+			return nil, stop, errors.New("failed parsing FailOpen boolean")
 
 		}
 	}
@@ -531,7 +574,7 @@ func NewPrimaryHandler(logger *zap.Logger, manager device.Manager, v *viper.Vipe
 			}),
 	).Methods("GET")
 
-	return r, nil
+	return r, stop, nil
 }
 
 func buildDeviceAccessCheck(config *deviceAccessCheckConfig, logger *zap.Logger, counter *prometheus.CounterVec, deviceRegistry device.Registry) (deviceAccess, error) {
