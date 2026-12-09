@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 
@@ -12,6 +13,7 @@ import (
 	"os/signal"
 	"runtime"
 	"syscall"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/prometheus/client_golang/prometheus"
@@ -223,11 +225,18 @@ func talaria(arguments []string) int {
 	}
 	rootRouter.Use(otelmux.Middleware("primary", otelMuxOptions...), candlelight.EchoFirstTraceNodeInfo(tracing, true))
 
-	primaryHandler, err := NewPrimaryHandler(logger, manager, v, a, e, controlConstructor, tf, rootRouter)
+	primaryHandler, stopPrimary, err := NewPrimaryHandler(logger, manager, v, a, e, controlConstructor, tf, rootRouter)
 	if err != nil {
 		logger.Error("unable to start device management", zap.Error(err))
 		return 4
 	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := stopPrimary(ctx); err != nil {
+			logger.Error("unable to stop the JWT key refreshers", zap.Error(err))
+		}
+	}()
 
 	_, talariaServer, done := webPA.Prepare(logger, health, metricsRegistry, primaryHandler)
 	waitGroup, shutdown, err := concurrent.Execute(talariaServer)

@@ -100,17 +100,20 @@ func TestBuildKeyProviderMultiple(t *testing.T) {
 		{Template: "http://one.example.com/keys/{keyID}"},
 		{Template: "http://two.example.com/keys/{keyID}"},
 	}}
-	kp, err := buildKeyProvider(cfg)
+	kp, stop, err := buildKeyProvider(cfg)
 	require.NoError(t, err)
 	assert.Len(t, kp, 2)
+	require.NoError(t, stop(context.Background()))
 
 	cfg.PerKeys = cfg.PerKeys[:1]
-	kp, err = buildKeyProvider(cfg)
+	kp, stop, err = buildKeyProvider(cfg)
 	require.NoError(t, err)
 	assert.IsType(t, &clortho.PerKeyProvider{}, kp)
+	require.NoError(t, stop(context.Background()))
 
-	_, err = buildKeyProvider(clorthoConfig{})
-	assert.Error(t, err)
+	_, stop, err = buildKeyProvider(clorthoConfig{})
+	require.Error(t, err)
+	assert.NotNil(t, stop)
 }
 
 func TestNewJWTParseOptions(t *testing.T) {
@@ -431,7 +434,8 @@ func TestNewPrimaryHandler(t *testing.T) {
 			manager := newTestDeviceManager()
 			router := mux.NewRouter()
 
-			handler, err := NewPrimaryHandler(logger, manager, v, nil, nil, NoOpConstructor, tf, router)
+			handler, stop, err := NewPrimaryHandler(logger, manager, v, nil, nil, NoOpConstructor, tf, router)
+			require.NotNil(t, stop)
 			if tc.expectErr {
 				require.Error(t, err)
 				assert.Nil(t, handler)
@@ -439,6 +443,7 @@ func TestNewPrimaryHandler(t *testing.T) {
 				require.NoError(t, err)
 				assert.NotNil(t, handler)
 			}
+			assert.NoError(t, stop(context.Background()))
 		})
 	}
 }

@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 
 	"github.com/rdkcentral/bascule"
@@ -26,6 +27,10 @@ func validJWTTokenTypeValidator(token bascule.Token) error {
 	return nil
 }
 
+// noSuchUserStandIn is compared against when the user name is not configured.
+// It contains a NUL, which no configured password does.
+const noSuchUserStandIn = "\x00 no such user"
+
 type basicAllowedTokenParser struct {
 	allowed map[string]string
 }
@@ -41,8 +46,14 @@ func (batp basicAllowedTokenParser) Parse(ctx context.Context, raw string) (basc
 		return nil, bascule.ErrInvalidCredentials
 	}
 
-	expectedPassword, ok := batp.allowed[basicToken.UserName()]
-	if !ok || basicToken.Password() != expectedPassword {
+	// Compare in constant time, and against a stand-in for an unknown user, so
+	// that the time taken reveals neither the password nor which users exist.
+	expectedPassword, known := batp.allowed[basicToken.UserName()]
+	if !known {
+		expectedPassword = noSuchUserStandIn
+	}
+
+	if subtle.ConstantTimeCompare([]byte(basicToken.Password()), []byte(expectedPassword)) != 1 || !known {
 		return nil, bascule.ErrBadCredentials
 	}
 
