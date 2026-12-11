@@ -287,8 +287,8 @@ github.com/rdkcentral/webpa-common/v2 v2.10.28 h1:aCfP8gWupDx5vEKxpt1J4ZtqPrk7SG
 github.com/rdkcentral/webpa-common/v2 v2.10.28/go.mod h1:FOHAFSCHfaiz6eAoYIxrEKaDVb0vJWOXWuy3cXm0ayU=
 github.com/rdkcentral/wrp-go/v3 v3.7.6 h1:x/kVBqekqgnwh3eu6DbBe372jf+FDx/wAW1dPZVwA98=
 github.com/rdkcentral/wrp-go/v3 v3.7.6/go.mod h1:LHjIKaZxu1gM5gyR9UJU7EB0D79UjUIzb3GMKbyVzbQ=
-github.com/rdkcentral/wrp-go/v5 v5.4.9 h1:PMX3EwFVfB7PKubfRYRF1VUmOdFtXoZu7SwnETbm8ro=
-github.com/rdkcentral/wrp-go/v5 v5.4.9/go.mod h1:qxUzZD2aPqnhxmQHl55R+nbogR0F5kJReQnPcGenZpg=
+github.com/rdkcentral/wrp-go/v5 v5.4.10 h1:73UKFVUWZwd/08gmRlSzAf3NQnAWsOoz9b9FEgzzAxw=
+github.com/rdkcentral/wrp-go/v5 v5.4.10/go.mod h1:qxUzZD2aPqnhxmQHl55R+nbogR0F5kJReQnPcGenZpg=
 github.com/rdkcentral/wrphttp v0.4.5 h1:tqngTgNS2e6/kuNHJ1cfxDZ2/CoZi+8AmDNodgXDbTw=
 github.com/rdkcentral/wrphttp v0.4.5/go.mod h1:XKYHzsHp84ngzEe+5AWsUuUeYxd2YVHLwtAcvZrUf9c=
 github.com/rdkcentral/wrpkafka v0.1.40 h1:y3nSozMsbq7NZu/Tc+M6ds2bj8SuSIULSP3Pc7l+WoQ=
