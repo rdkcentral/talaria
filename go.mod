@@ -19,7 +19,7 @@ require (
 	github.com/rdkcentral/touchstone v0.1.12
 	github.com/rdkcentral/webpa-common/v2 v2.10.28
 	github.com/rdkcentral/wrp-go/v3 v3.7.6
-	github.com/rdkcentral/wrp-go/v5 v5.4.9
+	github.com/rdkcentral/wrp-go/v5 v5.4.10
 	github.com/rdkcentral/wrpkafka v0.1.40
 	github.com/segmentio/ksuid v1.0.4
 	github.com/spf13/cast v1.10.0
