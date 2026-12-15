@@ -110,3 +110,16 @@ path = "cmd/device-simulator/device-simulator"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "SPDX-FileCopyrightText: 2026 Comcast Cable Communications Management, LLC"
 SPDX-License-Identifier = "Apache-2.0"
+
+
+[[annotations]]
+path = ".github/CODEOWNERS"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2025 Comcast Cable Communications Management, LLC"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ".github/workflows/cla.yml"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2025 Comcast Cable Communications Management, LLC"
+SPDX-License-Identifier = "Apache-2.0"
