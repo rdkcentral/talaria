@@ -17,7 +17,7 @@ require (
 	github.com/rdkcentral/httpaux v0.4.9
 	github.com/rdkcentral/sallust v0.2.13
 	github.com/rdkcentral/touchstone v0.1.12
-	github.com/rdkcentral/webpa-common/v2 v2.10.30
+	github.com/rdkcentral/webpa-common/v2 v2.10.32
 	github.com/rdkcentral/wrp-go/v3 v3.7.6
 	github.com/rdkcentral/wrp-go/v5 v5.4.10
 	github.com/rdkcentral/wrpkafka v0.1.41
