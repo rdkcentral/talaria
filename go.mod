@@ -13,7 +13,7 @@ require (
 	github.com/prometheus/client_model v0.6.3
 	github.com/rdkcentral/bascule v1.8.10
 	github.com/rdkcentral/candlelight v0.4.7
-	github.com/rdkcentral/clortho v0.5.11
+	github.com/rdkcentral/clortho v0.5.12
 	github.com/rdkcentral/httpaux v0.4.9
 	github.com/rdkcentral/sallust v0.2.13
 	github.com/rdkcentral/touchstone v0.1.12
