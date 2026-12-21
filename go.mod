@@ -15,7 +15,7 @@ require (
 	github.com/rdkcentral/candlelight v0.4.7
 	github.com/rdkcentral/clortho v0.5.11
 	github.com/rdkcentral/httpaux v0.4.9
-	github.com/rdkcentral/sallust v0.2.13
+	github.com/rdkcentral/sallust v0.2.14
 	github.com/rdkcentral/touchstone v0.1.12
 	github.com/rdkcentral/webpa-common/v2 v2.10.30
 	github.com/rdkcentral/wrp-go/v3 v3.7.6
