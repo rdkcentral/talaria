@@ -22,7 +22,7 @@ require (
 	github.com/rdkcentral/wrp-go/v5 v5.4.10
 	github.com/rdkcentral/wrpkafka v0.1.41
 	github.com/segmentio/ksuid v1.0.4
-	github.com/spf13/cast v1.10.0
+	github.com/spf13/cast v1.11.0
 	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.12.1
